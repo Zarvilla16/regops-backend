@@ -11,6 +11,7 @@ import { CurrentTenant } from "../common/decorators/current-tenant.decorator";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
 import { Idempotent } from "../common/decorators/idempotent.decorator";
+import { BindIdentityOrgDto } from "./dto/bind-identity-org.dto";
 import { CreateTenantDto } from "./dto/create-tenant.dto";
 import { SwitchTenantDto } from "./dto/switch-tenant.dto";
 import { UpdateCurrentTenantDto } from "./dto/update-current-tenant.dto";
@@ -97,4 +98,17 @@ export class TenantsController {
       userAgent: req.header("user-agent") ?? null,
     });
   }
-}
+
+  @Patch(":id/identity-org")
+  @Roles(UserRole.SUPER_ADMIN)
+  async bindIdentityOrg(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() currentUser: AuthUserContext,
+    @Body() dto: BindIdentityOrgDto,
+    @Req() req: Request,
+  ) {
+    return this.tenantsService.bindIdentityOrg(id, dto.identityOrgId, currentUser, {
+      ipAddress: req.ip ?? null,
+      userAgent: req.header("user-agent") ?? null,
+    });
+  }}

@@ -19,6 +19,17 @@ export default function configuration() {
       refreshSecret: env.JWT_REFRESH_SECRET,
       refreshTtl: env.JWT_REFRESH_TTL,
     },
+    identity: {
+      issuer: env.OIDC_ISSUER,
+      clientId: env.OIDC_CLIENT_ID,
+      clientSecret: env.OIDC_CLIENT_SECRET,
+      redirectUri: env.OIDC_REDIRECT_URI,
+      postLogoutUri: env.OIDC_POST_LOGOUT_URI,
+      audience: env.OIDC_AUDIENCE,
+      sessionEncryptionKey: env.SESSION_ENCRYPTION_KEY,
+      cookieSameSite: env.SESSION_COOKIE_SAMESITE,
+      idleMinutes: env.SESSION_IDLE_MINUTES,
+    },
     corsOrigins: env.CORS_ORIGINS.split(",").map((origin) => origin.trim()),
     mfaIssuer: env.MFA_ISSUER,
     // Base of every invite / reset link. Falls back to the first allowed CORS origin, then to localhost

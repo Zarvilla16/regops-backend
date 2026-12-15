@@ -15,6 +15,7 @@ import { ResponseInterceptor } from "./common/interceptors/response.interceptor"
 import { TransactionInterceptor } from "./common/interceptors/transaction.interceptor";
 import { TenantContextMiddleware } from "./common/middleware/tenant-context.middleware";
 import { AuthModule } from "./auth/auth.module";
+import { IdentityModule } from "./identity/identity.module";
 import { PasswordChangeGuard } from "./auth/guards/password-change.guard";
 import { MailModule } from "./mail/mail.module";
 import { TenantsModule } from "./tenants/tenants.module";
@@ -55,6 +56,7 @@ import { HealthModule } from "./health/health.module";
     AuditModule,
     MailModule,
     AuthModule,
+    IdentityModule,
     TenantsModule,
     UsersModule,
     RiskModule,
@@ -72,7 +74,7 @@ import { HealthModule } from "./health/health.module";
     { provide: APP_GUARD, useClass: PasswordChangeGuard },
     // Order matters: Transaction is outermost so it commits/rolls back the
     // request's connection (see TenantContextMiddleware) only after every
-    // other interceptor has finished using it — a client must never see a
+    // other interceptor has finished using it â€” a client must never see a
     // success response for a write that hasn't actually committed. Response
     // wraps the client-facing shape, Idempotency may short-circuit before
     // the handler/Audit ever run, Audit is innermost so it observes the

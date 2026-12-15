@@ -3,6 +3,8 @@ export * from "./entities/tenant.entity";
 export * from "./entities/user.entity";
 export * from "./entities/refresh-token.entity";
 export * from "./entities/password-token.entity";
+export * from "./entities/auth-session.entity";
+export * from "./entities/auth-login-request.entity";
 export * from "./entities/audit-log.entity";
 export * from "./entities/idempotency-key.entity";
 export * from "./entities/customer.entity";

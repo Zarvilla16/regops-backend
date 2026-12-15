@@ -6,6 +6,8 @@ import { TenantEntity } from "./entities/tenant.entity";
 import { UserEntity } from "./entities/user.entity";
 import { RefreshTokenEntity } from "./entities/refresh-token.entity";
 import { PasswordTokenEntity } from "./entities/password-token.entity";
+import { AuthSessionEntity } from "./entities/auth-session.entity";
+import { AuthLoginRequestEntity } from "./entities/auth-login-request.entity";
 import { AuditLogEntity } from "./entities/audit-log.entity";
 import { IdempotencyKeyEntity } from "./entities/idempotency-key.entity";
 import { CustomerEntity } from "./entities/customer.entity";
@@ -43,6 +45,8 @@ export const entities = [
   UserEntity,
   RefreshTokenEntity,
   PasswordTokenEntity,
+  AuthSessionEntity,
+  AuthLoginRequestEntity,
   AuditLogEntity,
   IdempotencyKeyEntity,
   CustomerEntity,
@@ -72,7 +76,7 @@ export const entities = [
 
 /**
  * Connection string used for running migrations/seeds. Must point at the
- * regops_admin role (BYPASSRLS) — the running API instead connects with
+ * regops_admin role (BYPASSRLS) â€” the running API instead connects with
  * DATABASE_URL (regops_app, no bypass) so RLS is actually enforced.
  */
 const adminUrl =

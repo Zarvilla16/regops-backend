@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { DataSource, QueryRunner } from "typeorm";
 import { TenantEntity } from "@regops/db";
@@ -28,6 +28,7 @@ export class TenantsService {
       name: tenant.name,
       type: tenant.type,
       cbnLicenseNumber: tenant.cbnLicenseNumber,
+      identityOrgId: tenant.identityOrgId ?? null,
       status: tenant.status,
       createdAt: tenant.createdAt,
       updatedAt: tenant.updatedAt,
@@ -146,7 +147,7 @@ export class TenantsService {
    * pre-established per-request tenant context to reuse (unlike users,
    * which are created within their own tenant's RLS context). This method
    * opens its own QueryRunner and explicitly sets app.bypass_rls so the
-   * resulting audit_log row can be scoped to the brand-new tenant's id — the
+   * resulting audit_log row can be scoped to the brand-new tenant's id â€” the
    * caller already passed RolesGuard(SUPER_ADMIN) to reach here.
    */
   async create(dto: CreateTenantDto, currentUser: AuthUserContext, meta: RequestMeta) {
@@ -160,6 +161,7 @@ export class TenantsService {
           name: dto.name,
           type: dto.type,
           cbnLicenseNumber: dto.cbnLicenseNumber ?? null,
+          identityOrgId: dto.identityOrgId ?? null,
           status: TenantStatus.PENDING,
         }),
       );
@@ -170,19 +172,19 @@ export class TenantsService {
       );
 
       // Every new tenant gets the default risk-scoring algorithm (section
-      // 5.5) — a tenant admin can tune weight/config afterward without any
+      // 5.5) â€” a tenant admin can tune weight/config afterward without any
       // code change.
       await this.riskFactorConfigService.seedDefaultsForTenant(queryRunner, tenant.id);
 
       // Section 11's Definition of Done: "Default ScreeningProviderConfig
-      // seeded for every new tenant — MockProvider as primary in non-prod
+      // seeded for every new tenant â€” MockProvider as primary in non-prod
       // env; SmileId primary + Prembly fallback in prod env."
       const isProd = this.configService.get<string>("nodeEnv") === "production";
       await this.screeningProviderConfigService.seedDefaultsForTenant(queryRunner, tenant.id, isProd);
 
       // Section 5.4: every new tenant gets the five default Rule rows
       // (LARGE_CASH/STRUCTURING/RAPID_INFLOW_OUTFLOW/HIGH_RISK_COUNTERPARTY/
-      // VELOCITY_SPIKE) — a TENANT_ADMIN can tune config afterward via
+      // VELOCITY_SPIKE) â€” a TENANT_ADMIN can tune config afterward via
       // PATCH /rules/:id without any code change.
       await this.rulesService.seedDefaultsForTenant(queryRunner, tenant.id);
 
@@ -206,4 +208,57 @@ export class TenantsService {
       await queryRunner.release();
     }
   }
-}
+
+  /**
+   * Binds (or unbinds) the Obligrid Identity organization a tenant belongs to. Until an organization is bound, none of
+   * its users can sign in: a tenant is never created on login. Super Admin only (enforced by the controller).
+   */
+  async bindIdentityOrg(tenantId: string, identityOrgId: string | null, currentUser: AuthUserContext, meta: RequestMeta) {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    try {
+      await queryRunner.startTransaction();
+      const tenant = await queryRunner.manager.findOne(TenantEntity, { where: { id: tenantId } });
+      if (!tenant) {
+        throw new NotFoundException({ code: "TENANT_NOT_FOUND", message: "Tenant not found." });
+      }
+
+      if (identityOrgId) {
+        const taken = await queryRunner.manager.findOne(TenantEntity, { where: { identityOrgId } });
+        if (taken && taken.id !== tenantId) {
+          throw new ConflictException({
+            code: "IDENTITY_ORG_ALREADY_BOUND",
+            message: "That Identity organization is already bound to another tenant.",
+          });
+        }
+      }
+
+      const before = tenant.identityOrgId;
+      tenant.identityOrgId = identityOrgId;
+      await queryRunner.manager.save(tenant);
+
+      await queryRunner.query(
+        `SELECT set_config('app.current_tenant_id', $1, true), set_config('app.bypass_rls', 'true', true)`,
+        [tenant.id],
+      );
+      await this.auditService.record(queryRunner, {
+        tenantId: tenant.id,
+        userId: currentUser.sub,
+        action: "tenant.bind_identity_org",
+        entityType: "tenant",
+        entityId: tenant.id,
+        beforeState: { identityOrgId: before },
+        afterState: { identityOrgId },
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      });
+
+      await queryRunner.commitTransaction();
+      return this.toDto(tenant);
+    } catch (err) {
+      if (queryRunner.isTransactionActive) await queryRunner.rollbackTransaction();
+      throw err;
+    } finally {
+      await queryRunner.release();
+    }
+  }}

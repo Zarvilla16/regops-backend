@@ -30,6 +30,10 @@ export class TenantEntity {
   })
   status!: TenantStatus;
 
+  /** Obligrid Identity organization bound to this tenant (set by an admin at onboarding). */
+  @Column({ name: "identity_org_id", type: "varchar", length: 64, nullable: true })
+  identityOrgId!: string | null;
+
   @Column({ type: "jsonb", default: {} })
   config!: Record<string, unknown>;
 

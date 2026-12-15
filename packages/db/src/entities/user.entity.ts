@@ -34,6 +34,10 @@ export class UserEntity {
   @Column({ name: "password_hash", type: "text" })
   passwordHash!: string;
 
+  /** Obligrid Identity global user id (user_...); the identity key. Null for legacy password accounts. */
+  @Column({ name: "identity_sub", type: "varchar", length: 64, nullable: true })
+  identitySub!: string | null;
+
   @Column({ name: "full_name", type: "varchar", length: 255 })
   fullName!: string;
 
