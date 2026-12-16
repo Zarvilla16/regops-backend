@@ -104,7 +104,7 @@ export class IdentityAuthService {
     if (!tenant) fail(ForbiddenException, "ORG_NOT_BOUND", "Your organization is not set up for this platform. Contact your administrator.");
     if (tenant!.status === TenantStatus.SUSPENDED) fail(ForbiddenException, "TENANT_SUSPENDED", "This organization is suspended.");
 
-    const role = pickRole(access.roles);
+    const role = pickRole(access.roles, orgId, this.cfg.platformOrgId);
     if (!role) fail(ForbiddenException, "NO_ROLE", "You do not have a role in this application.");
 
     let email = typeof idClaims?.email === "string" ? idClaims.email : undefined;

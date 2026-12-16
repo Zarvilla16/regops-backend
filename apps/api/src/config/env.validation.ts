@@ -34,6 +34,8 @@ export const envSchema = z.object({
   OIDC_POST_LOGOUT_URI: z.string().url().optional(),
   /** The API audience, e.g. urn:obligrid:monitoring-api. */
   OIDC_AUDIENCE: z.string().min(1).optional(),
+  /** The platform operator's Identity organization (orgn_...). Only its tokens may carry SUPER_ADMIN; unset = nobody. */
+  OIDC_PLATFORM_ORG_ID: z.string().regex(/^orgn_/, "must start with orgn_").optional(),
   /** 32 random bytes, base64. Encrypts stored tokens and keys the cookie digests. Generate: openssl rand -base64 32 */
   SESSION_ENCRYPTION_KEY: z.string().optional(),
   SESSION_COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).default("lax"),

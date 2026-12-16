@@ -26,6 +26,7 @@ export default function configuration() {
       redirectUri: env.OIDC_REDIRECT_URI,
       postLogoutUri: env.OIDC_POST_LOGOUT_URI,
       audience: env.OIDC_AUDIENCE,
+      platformOrgId: env.OIDC_PLATFORM_ORG_ID,
       sessionEncryptionKey: env.SESSION_ENCRYPTION_KEY,
       cookieSameSite: env.SESSION_COOKIE_SAMESITE,
       idleMinutes: env.SESSION_IDLE_MINUTES,

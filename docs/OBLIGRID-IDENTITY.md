@@ -26,6 +26,7 @@ Cookie-authenticated writes require an `X-Requested-With` header and an allowed 
 | `OIDC_ISSUER` | Identity issuer URL. Unset = Identity sign-in off |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | From the Identity team. Secret is backend only; keep it in Railway variables, never in git |
 | `OIDC_AUDIENCE` | `urn:obligrid:monitoring-api` |
+| `OIDC_PLATFORM_ORG_ID` | The platform operator's organization (`orgn_...`). `SUPER_ADMIN` is honoured only from this organization, because organization admins grant roles in Identity and a Super Admin can act as any tenant. Unset = no Identity user is a Super Admin |
 | `OIDC_REDIRECT_URI` | Defaults to `{FRONTEND_URL}/auth/callback`. Must be registered at Identity exactly |
 | `OIDC_POST_LOGOUT_URI` | Defaults to `{FRONTEND_URL}/signed-out`. Must be registered at Identity exactly |
 | `SESSION_ENCRYPTION_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts stored tokens, keys the cookie digests |

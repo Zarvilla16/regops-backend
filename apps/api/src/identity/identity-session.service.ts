@@ -5,7 +5,7 @@ import { AuthUserContext, TenantStatus, UserRole } from "@regops/shared";
 import { keyedDigest, randomToken } from "./crypto-util";
 import { IDENTITY_CONFIG, IdentityConfig } from "./identity.config";
 import { OidcClient, OidcRejectedError, OidcUnavailableError, TokenSet } from "./oidc.client";
-import { pickRole } from "./role-mapping";
+import { pickRole, roleAllowedForOrg } from "./role-mapping";
 import { decryptSecret, encryptSecret } from "./secret-box";
 
 /** Identity is unreachable: the session is kept, the request is refused with 503. */
@@ -72,6 +72,12 @@ export class IdentitySessionService {
     let row = await repo.findOne({ where: { sessionHash: this.digest(rawCookie) } });
     if (!row) return null;
 
+    // Re-checked on every request, so a Super Admin session dies at once if the platform organization changes.
+    if (!roleAllowedForOrg(row.role as UserRole, row.identityOrgId, this.cfg.platformOrgId)) {
+      await repo.delete({ id: row.id });
+      return null;
+    }
+
     const now = Date.now();
     if (now - row.lastUsedAt.getTime() > this.cfg.idleMs || now - row.createdAt.getTime() > this.cfg.maxAgeMs) {
       await repo.delete({ id: row.id });
@@ -133,7 +139,7 @@ export class IdentitySessionService {
       }
 
       // The token must still be for the same organization and person, with a role we know.
-      const role = pickRole(claims.roles);
+      const role = pickRole(claims.roles, row.identityOrgId, this.cfg.platformOrgId);
       const tenant = await manager.findOne(TenantEntity, { where: { id: row.tenantId } });
       if (
         claims.org_id !== row.identityOrgId ||
